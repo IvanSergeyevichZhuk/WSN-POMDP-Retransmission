@@ -7,7 +7,6 @@ venv/
 
 # Generated outputs (reproducible from the code)
 *.png
-*.pkl
 *.pdf
 
 # OS / editor cruft
