@@ -178,8 +178,7 @@ MIT License — see `LICENSE` file for full text.
   note    = {In review}
 }
 ```
-
-Once the DOI is assigned by the journal and by Zenodo (via GitHub release integration), update the entry with volume, issue, pages, and the Zenodo DOI.
+The concept Zenodo DOI for this repository is [10.5281/zenodo.23598809](https://doi.org/10.5281/zenodo.23598809); it always resolves to the latest archived release.
 
 ---
 
