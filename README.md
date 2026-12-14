@@ -1,187 +1,77 @@
-# WSN-POMDP-Retransmission
+# Retransmission control over an IEEE 802.15.4 link with unreliable acknowledgments — code and results
 
-Reference implementation of the paper **"Optimal Packet Retransmission Control in Soft Real-Time Wireless Sensor Networks"** by I. S. Zhuk and S. Ya. Zhuk.
+Version 2.0 (December 2026). Code and stored results for the article
 
-This repository contains the full computational pipeline used to produce all numerical results and figures in the article:
+> I. S. Zhuk, S. Ya. Zhuk, *Retransmission Control over an IEEE 802.15.4 Link with Unreliable Acknowledgments and Regime-Switching Interference* (submitted to Ad Hoc Networks).
 
-- **Model and belief filter** (Section 2–3): the finite-horizon POMDP with joint hidden state (packet delivery × channel regime), the Bayesian belief recursion that accounts for IEEE 802.15.4 hardware ACK on duplicate frames.
-- **Point-Based Value Iteration (PBVI) solver** (Section 5): offline computation of the optimal lookup-table policy on a Voronoi partition of the belief simplex.
-- **Monte Carlo evaluation framework** (Section 6): 10,000-episode benchmarks against IEEE 802.15.4 CSMA/CA and a channel-aware CCA heuristic.
-- **Parametric grid analysis**: a 5 × 4 sweep of (bad-regime sojourn time, moderate-regime PRR).
-- **Delivery–energy Pareto frontier**: an 8-point sweep of the delivery-priority parameter.
-- **Scripts producing every figure in the paper** (Fig. 1, 2, 3, 4, 5).
-
-If you use this code in your work, please cite the paper.
-
----
-
-## Repository layout
-
-```
-.
-├── wsn_lit_filter.py          # Core module: state spaces, W kernel, joint belief filter
-├── wsn_lit_step4.py           # PBVI backward induction (produces wsn_lit_step4.npz)
-├── wsn_lit_step5.py           # Monte Carlo policy comparison (produces wsn_lit_step5.npz)
-├── wsn_lit_grid.py            # 5 × 4 parametric grid of (T_z2, p(z_1))
-├── wsn_lit_grid_plot.py       # Figure: advantage map on the grid (Fig. 4)
-├── wsn_lit_pareto.py          # Figure: delivery-energy Pareto frontier (Fig. 5)
-├── wsn_lit_convergence.py     # Figure: PBVI convergence vs. N_beliefs (Fig. 2)
-├── wsn_lit_episodes.py        # Figure: three representative trajectories (Fig. 3)
-├── wsn_lit_policy_map.py      # Figure: policy slice on the Z-simplex (Fig. 1)
-├── wsn_lit_step4.npz          # Cached PBVI policy from step 4
-├── wsn_lit_step5.npz          # Cached MC summary from step 5
-├── wsn_lit_grid.pkl           # Cached grid-sweep results
-├── wsn_lit_pareto.pkl         # Cached Pareto-sweep results
-├── wsn_lit_convergence.pkl    # Cached convergence-sweep results
-├── requirements.txt           # Python dependencies
-├── LICENSE                    # MIT license
-└── README.md                  # This file
-```
-
----
+Every table and figure of the article can be regenerated from the stored results in a few seconds, without repeating the simulations. Every stored result can be recomputed with the experiment scripts.
 
 ## Requirements
 
-- Python 3.9+
-- NumPy
-- Matplotlib
-- Pillow (only for the TIFF conversion helper)
+Python 3.9 or later with NumPy and Matplotlib (`pip install -r requirements.txt`). No other package is used. Tested with Python 3.13, NumPy 2.5 and Matplotlib 3.11.
 
-Install with:
+## Quick start
 
-```bash
-pip install -r requirements.txt
+Run all commands from this folder:
+
+```
+python3 make_figures.py     # fig1.pdf ... fig6.pdf
+python3 make_tables.py      # tables_rev.tex (Tables 9 and 10)
 ```
 
----
+## Contents
 
-## Reproducing the paper's results
+| File | What it is |
+|---|---|
+| `wsn_rev.py` | The model, the exact joint belief filter, α-vector point-based value iteration (PBVI), the regime-revealing lower bound, the baseline controllers (IEEE 802.15.4 CSMA/CA, Heuristic-CCA, QMDP) and Monte Carlo simulation on common random numbers |
+| `exp_*.py` | Experiment scripts; each writes one or more `rev_*.pkl` files |
+| `rev_episodes.py` | The three illustrative episodes of Fig. 3 |
+| `make_figures.py`, `make_tables.py` | Figures and tables of the article, drawn from the `rev_*.pkl` files |
+| `rev_*.pkl` | Stored results (Python pickle; the solution files need `wsn_rev.py` to load) |
 
-All scripts cache their heavy computations to `.pkl` / `.npz` files. On a second run, each script detects the cache and skips the Monte Carlo / PBVI compute, going straight to plotting. If you want to redo a computation from scratch, delete the corresponding cache file.
+## From the article to the code
 
-### 1. Sanity check and calibration printout
+| Article | Script (command) | Stored result |
+|---|---|---|
+| Table 9, X = 50; Sections 7.1–7.3; ablations A1–A4 | `python3 exp_main.py` | `rev_main.pkl`, `rev_sol_ref.pkl` |
+| Table 9, X = 200 | `python3 exp_main_X.py 200` | `rev_main_X200.pkl`, `rev_sol_X200.pkl` |
+| Table 10 (penalty C_bad) | `python3 exp_cbad.py 50`, `python3 exp_cbad.py 200` | `rev_cbad_X50.pkl`, `rev_cbad_X200.pkl` |
+| Fig. 1 (bounds on the optimal cost) | `python3 exp_convergence.py` | `rev_convergence.pkl` |
+| Fig. 2 (policy on the belief simplex) | from the solution of `exp_main.py` | `rev_sol_ref.pkl` |
+| Fig. 3 (three episodes) | `rev_episodes.py`, from the same solution | `rev_sol_ref.pkl` |
+| Fig. 4 (delivery–energy trade-off) | `python3 exp_pareto.py pbvi 20 30 50 70 100`, `python3 exp_pareto.py pbvi 150 200 300 500`, `python3 exp_pareto.py base` | `rev_pareto_pbvi_20_100.pkl`, `rev_pareto_pbvi_150_500.pkl`, `rev_pareto_base.pkl` |
+| Fig. 5 (grid of channel parameters) | `python3 exp_grid.py` | `rev_grid.pkl` |
+| Section 7.6 (robustness, 40 random environments) | `python3 exp_robust.py` | `rev_robust.pkl` |
+| Fig. 6 (value of the regime-switching model) | `python3 exp_map.py 150`, `python3 exp_map.py 40` | `rev_map_T0_150.pkl`, `rev_map_T0_40.pkl` |
+| Section 7: CSMA/CA retrying in the next slot | `python3 exp_csma_step.py` | printed only |
+| Section 6.4: lookup table with 16-bit coordinates | `python3 exp_table16.py` | printed only |
+| Section 7.4: cost of an energy probe (C_CCA from 0.4 to 1.25) | `python3 exp_probe_cost.py` | `rev_probe_cost.pkl` |
 
-```bash
-python wsn_lit_filter.py
-```
+Each experiment script takes from a few seconds to several minutes on a laptop. All random numbers come from fixed seeds, so a rerun with the same NumPy version reproduces the stored results.
 
-Prints the reference calibration (p(z), q_ack(z), alpha(z), T_z, stationary distribution, matrix Pi) and verifies all normalization constraints on the joint kernel W.
+`exp_robust.py`, `exp_table16.py`, `rev_episodes.py` and Figs. 2–3 use the results of `exp_main.py`, and `exp_probe_cost.py` uses those of `exp_pareto.py`, so run these first when recomputing everything.
 
-### 2. Compute the PBVI policy (Section 5 of the paper)
+## Model at a glance
 
-```bash
-python wsn_lit_step4.py
-```
+- Hidden state: delivery status x ∈ {not delivered, delivered} and interference regime z ∈ {good, moderate, bad}; one slot is 20 ms and the deadline is T = 75 slots (1.5 s).
+- Actions: wait, energy probe (CCA/ED), retransmit, abandon.
+- Observations: ACK or no ACK after a transmission; a low, medium or high energy reading after a probe. The ACK observation depends on the state transition, and a retransmitted copy of a delivered frame is acknowledged as the standard prescribes.
+- Nominal parameters are those of Section 5 of the article (`make_model()` with default arguments).
 
-Samples 500 belief points, precomputes transitions, and runs backward induction over the T = 75 horizon. Writes `wsn_lit_step4.npz` with the value function V, the optimal action lookup pi\*, and all precomputed arrays.
+## Changes since version 1
 
-**Runtime:** ~30 s on a standard laptop CPU.
+Version 1 holds the code of an earlier manuscript. Version 2 replaces it:
 
-### 3. Monte Carlo policy comparison (Table 10 of the paper)
-
-```bash
-python wsn_lit_step5.py
-```
-
-Compares five policies — PBVI (joint), IEEE 802.15.4 CSMA/CA, Heuristic-CCA, always-wait, always-abandon — over 10,000 Monte Carlo episodes each. Prints the summary table from the paper and the Welch t-contrasts. Writes `wsn_lit_step5.npz`.
-
-**Runtime:** ~20 s.
-
-### 4. Representative episodes (Fig. 3)
-
-```bash
-python wsn_lit_episodes.py
-```
-
-Produces `wsn_lit_episodes.png` showing three trajectories: (A) immediate success in good channel, (B) DAL event resolved via delayed retransmit, (C) bad regime followed by rational abandonment.
-
-### 5. Policy structure on the Z-simplex (Fig. 1)
-
-```bash
-python wsn_lit_policy_map.py
-```
-
-Produces `wsn_lit_policy_map.png` — three triangular panels showing decision regions at β ∈ {0.0, 0.1, 0.3} and t = T/2.
-
-### 6. Convergence of V_PBVI (Fig. 2)
-
-```bash
-python wsn_lit_convergence.py
-```
-
-Produces `wsn_lit_convergence.png` plotting V\*(b_0) vs. the Monte Carlo mean cost across N_beliefs ∈ {100, 200, 400, 800, 1500}.
-
-**Runtime (if cache absent):** ~15 min for the full PBVI sweep. If `wsn_lit_convergence.pkl` is present, the script skips the sweep and only re-plots.
-
-### 7. Parametric grid (Fig. 4)
-
-```bash
-python wsn_lit_grid.py          # Monte Carlo sweep (first-time only)
-python wsn_lit_grid_plot.py     # Plot both 2-panel and 4-panel versions
-```
-
-Produces `wsn_lit_grid_contrasts.png` (the 2-panel version used in the paper) and `wsn_lit_grid_map.png` (an extended 4-panel version with S_bad and absolute cost added).
-
-**Runtime (if cache absent):** ~90 s for the full 20-point grid.
-
-### 8. Delivery–energy Pareto frontier (Fig. 5)
-
-```bash
-python wsn_lit_pareto.py
-```
-
-Produces `wsn_lit_pareto.png` — the two-panel Pareto frontier with the baseline policies plotted as single operating points. If `wsn_lit_pareto.pkl` is present, the script skips the 8 × 10,000-episode MC sweep and only re-plots.
-
-**Runtime (if cache absent):** ~5 min.
-
----
-
-## Reference calibration
-
-The literature-based calibration used throughout the paper (printed by `wsn_lit_filter.py`):
-
-| Regime z   | p(z)  | q_ack(z) | α(z)  | T_z (slots) |
-|------------|-------|----------|-------|-------------|
-| good       | 0.950 | 0.989    | 0.173 | 150         |
-| moderate   | 0.600 | 0.886    | 0.146 | 100         |
-| bad        | 0.250 | 0.740    | 0.080 | 100         |
-
-Stationary distribution: π∞ = (0.595, 0.298, 0.107).
-
-Horizon T = 75 slots at Δt = 20 ms per slot (= 1.5 s per episode).
-
-Cost structure: C_time = 0.1, C_CCA = 0.2, C_RTX = 10, C_bad = C_abandon = C_noncom = 50.
-
----
-
-## Determinism and seeding
-
-All random draws use `numpy.random.default_rng(seed)` with explicit seeds. Each script fixes `seed = 1` for Monte Carlo and `seed = 42` for belief sampling. Results in the paper are therefore bit-reproducible from this codebase.
-
----
+- the nearest-neighbour value iteration on a belief grid is replaced by α-vector PBVI, with an upper bound and a regime-revealing lower bound on the optimal cost;
+- all policies are compared on common random numbers (50 000 episodes) with paired statistics;
+- CSMA/CA is evaluated with every retry limit from 0 to 7, and a CSMA/CA variant that retries in the next slot is added;
+- ablations are run as design–environment mismatches, together with a grid of channel parameters, 40 random environments and the map of Fig. 6;
+- the nominal ACK probabilities follow exactly the frame-length law of the article (Section 5).
 
 ## License
 
-MIT License — see `LICENSE` file for full text.
-
----
-
-## Citation
-
-```bibtex
-@article{Zhuk2026WSNPomdp,
-  title   = {Optimal Packet Retransmission Control in Soft Real-Time
-             Wireless Sensor Networks},
-  author  = {Zhuk, Ivan S. and Zhuk, Serhii Ya.},
-  journal = {Ad Hoc Networks},
-  year    = {2026},
-  note    = {In review}
-}
-```
-The concept Zenodo DOI for this repository is [10.5281/zenodo.23598809](https://doi.org/10.5281/zenodo.23598809); it always resolves to the latest archived release.
-
----
+MIT License, see `LICENSE`.
 
 ## Contact
 
-For questions about the code, open an issue or email the corresponding author at zhuk.ivan@edu.kpi.ua.
+Ivan S. Zhuk, Department of Applied Mathematics, National Technical University of Ukraine "Igor Sikorsky Kyiv Polytechnic Institute", zhuk.ivan@edu.kpi.ua
